@@ -269,7 +269,14 @@ class WorkshopAdvisorTools
 
     private function searchKnowledge(array $input): array
     {
-        $items = $this->matchingKnowledge((string) ($input['query'] ?? ''), $input['category'] ?? null)->take(5);
+        $query = (string) ($input['query'] ?? '');
+        $items = $this->matchingKnowledge($query, $input['category'] ?? null)->take(5);
+
+        // The model often guesses the category (a pet question filed under "policies" while the
+        // entry is a FAQ); a miss inside one category is retried across all of them.
+        if ($items->isEmpty() && filled($input['category'] ?? null)) {
+            $items = $this->matchingKnowledge($query)->take(5);
+        }
 
         if ($items->isEmpty()) {
             return [
